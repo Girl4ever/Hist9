@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="历史背诵"/>
+<meta name="theme-color" content="#4f8cff"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f8cff'/%3E%3Ctext x='50' y='70' font-size='56' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3E史%3C/text%3E%3C/svg%3E"/>
+<title>九下历史 · 背诵闯关</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior:none;touch-action:manipulation}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:linear-gradient(170deg,#eef2fb 0%,#f7f4ee 45%,#fbf7f0 100%);background-attachment:fixed;color:#22252a;min-height:100vh}
+.app{max-width:640px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom))}
+.top{padding:8px 4px 12px}
+.title{font-size:19px;font-weight:800;letter-spacing:.5px}
+.stats{display:flex;justify-content:space-between;font-size:12px;color:#8a8f98;margin-top:6px}
+.bar{height:6px;background:#e3e1db;border-radius:99px;margin-top:8px;overflow:hidden}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#4f8cff,#2f6fed);border-radius:99px;transition:width .4s}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1px solid #e6e3dc;background:#fff;color:#5b6068;padding:8px 14px;border-radius:99px;
+  font-size:13px;font-weight:600;cursor:pointer;transition:.2s}
+.tab.on{background:linear-gradient(135deg,#4f8cff,#2f6fed);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(47,111,237,.3)}
+.filters{display:flex;gap:8px;margin-bottom:12px}
+.filters button{flex:1;padding:8px;border-radius:12px;border:1px solid #e6e3dc;background:#fff;font-size:13px;color:#5b6068;cursor:pointer;font-weight:600}
+.filters button.on{background:#eef4ff;border-color:#2f6fed;color:#2f6fed}
+.cardwrap{perspective:1200px}
+.card{position:relative;height:300px;cursor:pointer}
+.card-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,.2,.2,1)}
+.card.flipped .card-inner{transform:rotateY(180deg)}
+.card-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:20px;padding:24px;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#fff;
+  border:1px solid #e9e6df;box-shadow:0 10px 28px rgba(30,40,70,.08);overflow:auto}
+.card-face.back{transform:rotateY(180deg);background:linear-gradient(160deg,#eef4ff,#ffffff)}
+.tag{font-size:11px;color:#8a8f98;background:#f2f0ea;padding:3px 10px;border-radius:99px;margin-bottom:14px}
+.qtext{font-size:19px;font-weight:700;line-height:1.6}
+.atext{font-size:17px;line-height:1.7;color:#1f57c9;font-weight:600}
+.hint{margin-top:18px;font-size:12px;color:#b0b5bd}
+.actions{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;padding:13px;border-radius:14px;border:none;font-size:15px;font-weight:700;cursor:pointer;transition:.15s}
+.btn.primary{background:linear-gradient(135deg,#4f8cff,#2f6fed);color:#fff;box-shadow:0 6px 16px rgba(47,111,237,.28)}
+.btn.ghost{background:#fff;color:#5b6068;border:1px solid #e2dfd8}
+.btn:active{transform:scale(.97)}
+.deckinfo{text-align:center;font-size:12px;color:#b0b5bd;margin-top:12px}
+.quizhead{display:flex;justify-content:space-between;font-size:12px;color:#8a8f98;margin-bottom:10px}
+.quizq{font-size:17px;font-weight:700;line-height:1.6;background:#fff;padding:18px;border-radius:16px;
+  border:1px solid #e9e6df;margin-bottom:14px;box-shadow:0 4px 14px rgba(30,40,70,.05)}
+.opt{display:block;width:100%;text-align:left;padding:13px 16px;border-radius:14px;border:1.5px solid #e6e3dc;
+  background:#fff;font-size:15px;margin-bottom:9px;cursor:pointer;line-height:1.5;transition:.15s;font-family:inherit}
+.opt:hover{border-color:#b9cdf8}
+.opt.ok{background:#e8f8ee;border-color:#12a150;color:#0c7a3c}
+.opt.bad{background:#fdeced;border-color:#e0354b;color:#b3202f}
+.matchhead{font-size:12px;color:#8a8f98;margin-bottom:10px;text-align:center}
+.matchgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.col{display:flex;flex-direction:column;gap:9px}
+.mbtn{padding:11px;border-radius:14px;border:1.5px solid #e6e3dc;background:#fff;font-size:13px;line-height:1.45;
+  cursor:pointer;text-align:left;transition:.15s;font-family:inherit;color:#333}
+.mbtn.sel{border-color:#2f6fed;background:#eef4ff}
+.mbtn.done{opacity:.35;background:#e8f8ee;border-color:#12a150;pointer-events:none}
+.mbtn.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.boltbar{height:8px;background:#e3e1db;border-radius:99px;overflow:hidden;margin-bottom:12px}
+.boltbar>div{height:100%;background:linear-gradient(90deg,#ff8a4c,#e0354b);width:100%;transition:width 1s linear}
+.result{text-align:center;padding:40px 20px;background:#fff;border-radius:20px;border:1px solid #e9e6df}
+.big{font-size:24px;font-weight:800;margin-bottom:12px}
+.score{font-size:17px;color:#5b6068;margin-bottom:8px}
+.score b{color:#2f6fed;font-size:26px}
+.small{font-size:13px;color:#8a8f98;margin-bottom:22px}
+.empty{text-align:center;padding:50px 20px;color:#8a8f98;font-size:14px;line-height:2}
+.wcard{background:#fff;border:1px solid #e9e6df;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 4px 14px rgba(30,40,70,.05)}
+.wq{font-size:15px;font-weight:700;line-height:1.55;margin-bottom:8px}
+.wa{font-size:14px;color:#1f57c9;line-height:1.6;font-weight:600;margin-bottom:12px}
+.wbtn{border:1px solid #e2dfd8;background:#faf9f6;border-radius:10px;padding:7px 14px;font-size:12px;color:#5b6068;cursor:pointer;font-family:inherit}
+footer{text-align:center;margin-top:24px;padding-bottom:env(safe-area-inset-bottom)}
+.link{background:none;border:none;color:#b0b5bd;font-size:12px;cursor:pointer;text-decoration:underline;font-family:inherit}
+.install{display:none;margin:0 0 12px;padding:12px 16px;border-radius:14px;background:linear-gradient(135deg,#eef4ff,#e6f0ff);
+  border:1px solid #c9dcff;font-size:13px;color:#2f6fed;align-items:center;gap:10px}
+.install.show{display:flex}
+.install button{margin-left:auto;border:none;background:#2f6fed;color:#fff;padding:7px 14px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="install" id="installBar">📲 装到桌面，离线也能背<button id="installBtn">安装</button></div>
+  <header class="top">
+    <div class="title">九下历史 · 背诵闯关</div>
+    <div class="stats"><span id="stat">已掌握 0 / 0</span><span id="acc">正确率 --</span></div>
+    <div class="bar"><div id="bar"></div></div>
+  </header>
+  <nav class="tabs">
+    <button class="tab on" data-mode="card">📇 卡片</button>
+    <button class="tab" data-mode="quiz">✅ 速测</button>
+    <button class="tab" data-mode="match">🔗 配对</button>
+    <button class="tab" data-mode="bolt">⚡ 闪电战</button>
+    <button class="tab" data-mode="wrong">📕 错题本</button>
+  </nav>
+  <main id="view"></main>
+  <footer><button id="resetBtn" class="link">重置全部进度</button></footer>
+</div>
+<script>
+/* ================= 数据 ================= */
+const RAW=[
+{u:1,t:"拉丁美洲独立运动 · 印度民族大起义",c:[
+["玻利瓦尔和圣马丁被誉为什么？","“解放者”"],
+["拉丁美洲独立运动的影响是什么？","摧毁欧洲列强殖民统治，产生一批独立国家"],
+["印度民族大起义中涌现出的女英雄是谁？","章西女王"],
+["章西女王与印度民族大起义的意义？","沉重打击英国殖民者，反映印度民族意识的觉醒"]
+]},
+{u:2,t:"俄国彼得一世改革 · 1861年农奴制改革",c:[
+["彼得一世改革的作用？","使俄国经济和军事实力大大增强"],
+["彼得一世改革的局限？","没有触动农奴制"],
+["1861年俄国改革的性质？","自上而下的资产阶级改革"],
+["1861年改革在俄国历史上的地位？","俄国历史上的重要转折点"],
+["1861年改革的核心内容？","废除农奴制"],
+["1861年改革的意义？","推动俄国走上发展资本主义的道路"],
+["1861年改革的局限？","没有触动沙皇专制制度，保留农奴制残余"]
+]},
+{u:3,t:"美国南北战争",c:[
+["美国南北战争前南北矛盾的焦点是什么？","奴隶制的存废"],
+["美国南北战争的领导人是谁？","林肯"],
+["1862年林肯颁布了哪两个文件？","《宅地法》和《解放黑人奴隶宣言》"],
+["《宅地法》和《解放黑人奴隶宣言》分别解决了什么？","《宅地法》满足农民土地要求；《解放黑人奴隶宣言》解放黑人奴隶"],
+["这两个文件起了什么作用？","扭转战局"],
+["美国南北战争的性质？","美国第二次资产阶级革命"],
+["美国南北战争的意义？","维护国家统一，废除奴隶制，进一步清除资本主义发展的障碍"],
+["美国南北战争的局限？","黑人依然遭到歧视"]
+]},
+{u:4,t:"日本明治维新",c:[
+["日本明治维新开始于哪一年？","1868年"],
+["明治维新的政治措施？","废藩置县"],
+["明治维新的经济措施？","殖产兴业，发展资本主义经济"],
+["明治维新的军事措施？","建立新式军队"],
+["明治维新的社会生活与教育措施？","文明开化"],
+["明治维新的意义？","日本历史的重大转折点，走上发展资本主义道路，实现富国强兵，跻身资本主义强国之列"],
+["明治维新的局限？","保留旧制度残余，军国主义色彩浓厚，对外侵略扩张"]
+]},
+{u:5,t:"第二次工业革命",c:[
+["第二次工业革命开始于什么时间？","19世纪六七十年代"],
+["第二次工业革命的特点？","科学研究与技术革新紧密结合"],
+["第二次工业革命中电力方面的成就？","爱迪生发明白炽电灯"],
+["第二次工业革命中内燃机带来的新交通工具？","汽车、飞机"],
+["第二次工业革命中现代化学工业的代表成就？","诺贝尔发明炸药"],
+["第二次工业革命的影响？","促进生产力发展，人类进入“电气时代”"],
+["第二次工业革命使主要资本主义国家进入什么阶段？","帝国主义阶段（垄断组织）"],
+["工业化国家的社会变化有哪些？","人口增长、大众教育推广、城市化、环境污染、贫富分化加剧"]
+]},
+{u:6,t:"近代科学与文化",c:[
+["哥白尼的主要贡献？","提出太阳中心论"],
+["牛顿的三大成就？","万有引力定律、光学分析、微积分"],
+["牛顿的代表著作？","《自然哲学的数学原理》"],
+["达尔文的代表作及思想？","《物种起源》，提出进化论思想"],
+["巴尔扎克的小说集名称？","《人间喜剧》"],
+["列夫·托尔斯泰的代表作？","《战争与和平》《复活》《安娜·卡列尼娜》"],
+["贝多芬的代表作？","《英雄交响曲》"],
+["梵高的代表作？","《向日葵》《夜间的咖啡馆》"]
+]},
+{u:7,t:"第一次世界大战",c:[
+["第一次世界大战的时间？","1914—1918年"],
+["第一次世界大战的根源？","第二次工业革命后帝国主义国家经济、政治发展不平衡"],
+["第一次世界大战的导火线？","萨拉热窝事件"],
+["一战中的两大军事集团？","同盟国（德、意、奥匈）与协约国（英、法、俄）"],
+["被称为“绞肉机、屠场、地狱”的战役？","1916年凡尔登战役"],
+["第一次世界大战的性质？","西方列强重新瓜分世界、争夺世界霸权的帝国主义战争"],
+["第一次世界大战的影响？","削弱帝国主义和殖民主义力量，动摇欧洲优势地位，促进殖民地半殖民地民族觉醒"]
+]},
+{u:8,t:"凡尔赛—华盛顿体系",c:[
+["一战后形成的国际新秩序是什么？","凡尔赛—华盛顿体系"],
+["巴黎和会《凡尔赛条约》如何处置中国山东权益？","把中国山东的权益转给日本"],
+["华盛顿会议《九国公约》对中国的影响？","中国被帝国主义国家共同支配"],
+["凡尔赛—华盛顿体系的实质？","帝国主义列强瓜分世界的分赃会议"],
+["凡尔赛—华盛顿体系的局限？","矛盾未消除"]
+]},
+{u:9,t:"俄国十月革命",c:[
+["1917年十月革命的领导人？","列宁"],
+["十月革命的关键地点与事件？","彼得格勒起义，攻占冬宫，阿芙乐尔号发出炮声"],
+["十月革命的历史意义？","建立人类历史上第一个社会主义国家（苏俄），推动国际无产阶级革命运动，鼓舞殖民地半殖民地人民的解放斗争"]
+]},
+{u:10,t:"苏联的社会主义建设",c:[
+["1921年列宁实施了什么政策？","新经济政策"],
+["新经济政策的作用？","调动生产者积极性，恢复和发展国民经济"],
+["1928—1937年苏联通过什么实现工业化？","两个五年计划，基本实现社会主义工业化"],
+["20世纪30年代初苏联开展了什么运动？","农业集体化运动"],
+["苏联模式形成的标志？","1936年苏联新宪法颁布"],
+["苏联模式的作用？","特定条件下促进苏联经济社会快速发展，为反法西斯战争胜利发挥重要作用"],
+["苏联模式的弊端？","没有尊重经济规律，弊端日益暴露，成为经济社会发展的严重体制障碍"]
+]},
+{u:11,t:"亚非拉的民族民主运动",c:[
+["印度非暴力不合作运动的领导人？","甘地"],
+["印度非暴力不合作运动的影响？","打击英国殖民统治，增强印度人民的民族自尊心和自信心"],
+["埃及华夫脱运动的领导人？","扎格鲁尔"],
+["埃及华夫脱运动的结果？","英国有条件地承认埃及独立，为埃及民族民主运动进一步发展奠定基础"],
+["墨西哥卡德纳斯改革的性质？","资产阶级性质的改革"],
+["卡德纳斯改革的目的？","谋求民族经济的独立与发展，为墨西哥经济、社会发展奠定基础"]
+]},
+{u:12,t:"罗斯福新政",c:[
+["1929—1933年经济大危机开始于哪个国家？","美国"],
+["罗斯福新政的主要措施？","加强对工业的计划指导、推行“以工代赈”、建立社会保障制度"],
+["罗斯福新政的特点？","国家干预经济"],
+["罗斯福新政的评价？","在维护资本主义制度的前提下作出的政策调整，没有改变资本主义的本质，无法解决美国社会的根本矛盾"]
+]},
+{u:13,t:"法西斯国家的侵略扩张",c:[
+["20世纪二三十年代建立法西斯政权的国家？","意大利、德国、日本"],
+["欧洲战争策源地形成的标志？","1933年希特勒上台"],
+["亚洲战争策源地形成的标志？","1936年广田弘毅上台组阁"]
+]},
+{u:14,t:"第二次世界大战",c:[
+["二战全面爆发的标志？","1939年9月德国闪击波兰"],
+["二战进一步扩大的标志？","1941年6月德国闪击苏联"],
+["二战达到最大规模的标志？","1941年12月日本偷袭珍珠港"],
+["世界反法西斯同盟建立的标志？","1942年1月签署《联合国家宣言》"],
+["二战的转折点？","1942—1943年斯大林格勒保卫战"],
+["欧洲第二战场开辟的标志？","1944年6月英美盟军诺曼底登陆"],
+["1945年2月雅尔塔会议决定成立什么？","联合国"],
+["1943年11月发表的重要文件？","《开罗宣言》"],
+["二战中德国、日本投降的时间？","1945年5月8日德国投降；8月15日日本宣布投降，9月2日签署投降书"],
+["二战的影响？","促进世界殖民体系瓦解，对维护世界和平、促进共同发展产生重大影响"],
+["中国战场在二战中的地位？","世界反法西斯战争的东方主战场"]
+]},
+{u:15,t:"冷战与两极格局",c:[
+["冷战的实质含义？","以美、苏为首的两大集团之间既非战争又非和平的长期对峙与竞争状态"],
+["冷战在政治、经济、军事上的表现？","政治上杜鲁门主义；经济上马歇尔计划；军事上北约（1949）和华约（1955）"],
+["冷战开始的标志？","1947年杜鲁门主义出台"],
+["冷战结束的标志？","1991年苏联解体"],
+["欧洲冷战对峙局面形成的标志？","德国分裂（1949年）"],
+["两极格局形成的标志？","华约成立"]
+]},
+{u:16,t:"二战后资本主义的新变化",c:[
+["1993年欧洲走向联合的标志事件？","欧盟成立，加快欧洲一体化进程"],
+["二战后美国经济持续发展，90年代大力发展什么？","信息产业"],
+["1968年日本的经济地位？","成为仅次于美国的第二经济大国，此后谋求政治大国地位"],
+["西方社会保障制度的作用与局限？","缓和社会矛盾，是人民群众斗争的结果，在维持社会稳定方面有一定积极作用；但不能解决资本主义制度的基本矛盾"],
+["二战后妇女地位的变化？","妇女地位提高"]
+]},
+{u:17,t:"苏联的发展与改革",c:[
+["赫鲁晓夫改革和勃列日涅夫改革的共同问题？","都未从根本上突破高度集中的计划经济体制"],
+["戈尔巴乔夫改革的根本问题？","背离社会主义方向"],
+["苏联解体的时间及影响？","1991年底；标志着两极格局瓦解及冷战结束"]
+]},
+{u:18,t:"亚非拉国家的新发展",c:[
+["1955年万隆会议的性质？","第一次亚非会议"],
+["万隆会议的方针与万隆精神？","求同存异（万隆精神：团结、合作、民族独立等）"],
+["1967年成立的东南亚组织？","东盟"],
+["1960年被称为什么？","“非洲年”（非洲17个国家获得独立）"],
+["标志所有非洲国家摆脱殖民主义枷锁的事件？","1990年纳米比亚独立"],
+["1959年古巴的变革？","推翻美国支持的独裁政权，走上社会主义道路"],
+["1999年底巴拿马收回了什么主权？","巴拿马运河主权"],
+["二战后世界殖民体系的变化？","殖民体系崩溃，发展中国家成为不可忽视的国际力量"]
+]},
+{u:19,t:"多极化趋势与全球化",c:[
+["苏联解体后美国的地位？","唯一的超级大国"],
+["推动世界多极化趋势的力量？","欧盟、日本、中国和俄罗斯等国家联盟或国家"],
+["联合国成立时间及地位？","1945年成立；世界上最大的主权国家政府间国际组织"],
+["世界贸易组织成立时间及趋势？","1995年成立；顺应经济全球化趋势"],
+["世界发展的基本特点？","政治多极化、经济全球化、社会信息化、文化多样性"]
+]},
+{u:20,t:"和平与发展",c:[
+["当今世界的时代主题？","和平与发展"],
+["威胁世界和平与发展的因素？","霸权主义、强权政治、南北差距、贫富分化、全球治理体系不完善"],
+["2013年习近平提出了什么理念？","构建人类命运共同体"]
+]}
+];
+const CARDS=[];
+RAW.forEach(u=>u.c.forEach((p,i)=>CARDS.push({id:u.u+"-"+i,u:u.u,ut:u.t,q:p[0],a:p[1]})));
+const TOTAL=CARDS.length;
+const KEY="hist9_v1";
+let S=JSON.parse(localStorage.getItem(KEY)||"null")||{known:{},wrong:{},answered:0,right:0,best:0};
+function save(){localStorage.setItem(KEY,JSON.stringify(S));}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function el(id){return document.getElementById(id);}
+let mode="card";
+let cs={deck:null,pos:0,flip:false,filter:"all"};
+let qz=null,mt=null,bolt=null,boltTimer=null;
+
+function render(){
+  if(boltTimer){clearInterval(boltTimer);boltTimer=null;}
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.mode===mode));
+  const v=el("view");
+  if(mode==="card")renderCard();
+  else if(mode==="quiz")renderQuiz();
+  else if(mode==="match")renderMatch();
+  else if(mode==="bolt")renderBolt();
+  else renderWrong();
+  renderHeader();
+}
+function renderHeader(){
+  const k=Object.keys(S.known).length;
+  el("bar").style.width=(TOTAL?k/TOTAL*100:0)+"%";
+  el("stat").textContent="已掌握 "+k+" / "+TOTAL;
+  el("acc").textContent=S.answered?("正确率 "+Math.round(S.right/S.answered*100)+"%"):"正确率 --";
+}
+function buildDeck(){
+  let list;
+  if(cs.filter==="all")list=CARDS.slice();
+  else if(cs.filter==="unknown")list=CARDS.filter(c=>!S.known[c.id]);
+  else list=CARDS.filter(c=>S.wrong[c.id]);
+  if(!list.length)return [];
+  const un=list.filter(c=>!S.known[c.id]);
+  const kn=list.filter(c=>S.known[c.id]);
+  return shuffle(un).concat(shuffle(kn));
+}
+function renderCard(){
+  const v=el("view");
+  if(!cs.deck){cs.deck=buildDeck();cs.pos=0;cs.flip=false;}
+  const filters='<div class="filters">'
+    +'<button data-f="all" class="'+(cs.filter==="all"?"on":"")+'">全部 '+TOTAL+'</button>'
+    +'<button data-f="unknown" class="'+(cs.filter==="unknown"?"on":"")+'">未掌握</button>'
+    +'<button data-f="wrong" class="'+(cs.filter==="wrong"?"on":"")+'">错题</button></div>';
+  if(!cs.deck.length){
+    v.innerHTML=filters+'<div class="empty">这个筛选下没有卡片啦 🎉<br><button class="btn primary" id="backAll" style="margin-top:14px">看全部卡片</button></div>';
+    v.querySelectorAll(".filters button").forEach(b=>b.onclick=()=>{cs.filter=b.dataset.f;cs.deck=null;render();});
+    el("backAll").onclick=()=>{cs.filter="all";cs.deck=null;render();};
+    return;
+  }
+  if(cs.pos>=cs.deck.length){cs.deck=buildDeck();cs.pos=0;cs.flip=false;}
+  const c=cs.deck[cs.pos];
+  v.innerHTML=filters
+   +'<div class="cardwrap"><div class="card'+(cs.flip?" flipped":"")+'" id="cardEl">'
+   +'<div class="card-inner">'
+   +'<div class="card-face front"><div class="tag">第'+c.u+'单元 · '+c.ut+'</div><div class="qtext">'+c.q+'</div><div class="hint">点击卡片看答案</div></div>'
+   +'<div class="card-face back"><div class="tag">参考答案</div><div class="atext">'+c.a+'</div></div>'
+   +'</div></div></div>'
+   +'<div class="actions"><button class="btn ghost" id="btnAgain">再练一次</button>'
+   +'<button class="btn primary" id="btnKnown">记住了 ✓</button></div>'
+   +'<div class="deckinfo">本组进度 '+(cs.pos+1)+' / '+cs.deck.length+'</div>';
+  v.querySelectorAll(".filters button").forEach(b=>{
+    b.onclick=()=>{cs.filter=b.dataset.f;cs.deck=null;cs.pos=0;cs.flip=false;render();};
+  });
+  const card=el("cardEl");
+  card.onclick=()=>{cs.flip=!cs.flip;card.classList.toggle("flipped");};
+  el("btnKnown").onclick=()=>{S.known[c.id]=true;save();cs.pos++;cs.flip=false;render();};
+  el("btnAgain").onclick=()=>{cs.pos++;cs.flip=false;render();};
+}
+function makeOptions(card){
+  const others=CARDS.filter(x=>x.id!==card.id&&x.a!==card.a);
+  const sorted=others.slice().sort((a,b)=>Math.abs(a.a.length-card.a.length)-Math.abs(b.a.length-card.a.length));
+  const near=sorted.slice(0,14);
+  const picks=shuffle(near).slice(0,3).map(x=>x.a);
+  return shuffle([card.a].concat(picks));
+}
+function buildQuizPool(n){
+  const wrong=CARDS.filter(c=>S.wrong[c.id]);
+  const unknown=CARDS.filter(c=>!S.known[c.id]&&!S.wrong[c.id]);
+  const known=CARDS.filter(c=>S.known[c.id]);
+  return [...shuffle(wrong),...shuffle(unknown),...shuffle(known)].slice(0,n);
+}
+function renderQuiz(){
+  const v=el("view");
+  if(!qz)qz={pool:buildQuizPool(10),i:0,score:0,opts:null,answered:false,cur:-1};
+  if(qz.i>=qz.pool.length){
+    const pct=Math.round(qz.score/qz.pool.length*100);
+    const tip=pct>=80?"🎉 太棒了！":pct>=60?"👍 不错，继续巩固":"💪 加油，回头多刷错题";
+    v.innerHTML='<div class="result"><div class="big">'+tip+'</div>'
+      +'<div class="score">得分 <b>'+qz.score+'</b> / '+qz.pool.length+'</div>'
+      +'<div class="small">越练越熟，别怕错</div>'
+      +'<button class="btn primary" id="qAgain">再来一轮</button></div>';
+    el("qAgain").onclick=()=>{qz=null;render();};
+    return;
+  }
+  const c=qz.pool[qz.i];
+  if(qz.cur!==qz.i){qz.cur=qz.i;qz.opts=makeOptions(c);qz.answered=false;}
+  v.innerHTML='<div class="quizhead"><span>第 '+(qz.i+1)+' / '+qz.pool.length+' 题</span><span>本轮得分 '+qz.score+'</span></div>'
+    +'<div class="quizq">'+c.q+'</div>'
+    +qz.opts.map((o,i)=>'<button class="opt" data-i="'+i+'">'+String.fromCharCode(65+i)+'. '+o+'</button>').join('');
+  const btns=v.querySelectorAll(".opt");
+  btns.forEach(b=>{
+    b.onclick=()=>{
+      if(qz.answered)return;
+      qz.answered=true;
+      const i=+b.dataset.i;
+      const ok=qz.opts[i]===c.a;
+      S.answered++;
+      if(ok){
+        S.right++;qz.score++;
+        if(S.wrong[c.id]){S.wrong[c.id]--;if(S.wrong[c.id]<=0)delete S.wrong[c.id];}
+      }else{
+        S.wrong[c.id]=(S.wrong[c.id]||0)+1;
+      }
+      save();renderHeader();
+      btns.forEach(x=>{if(qz.opts[+x.dataset.i]===c.a)x.classList.add("ok");});
+      if(!ok)b.classList.add("bad");
+      setTimeout(()=>{qz.i++;qz.opts=null;render();},ok?700:1400);
+    };
+  });
+}
+function newMatch(){
+  const pool=shuffle(CARDS);
+  const picked=[];const usedA=new Set();
+  for(const c of pool){
+    if(usedA.has(c.a))continue;
+    usedA.add(c.a);picked.push(c);
+    if(picked.length>=5)break;
+  }
+  return {left:shuffle(picked),right:shuffle(picked),matched:new Set(),selL:null,selR:null,picked:picked};
+}
+function renderMatch(){
+  const v=el("view");
+  if(!mt)mt=newMatch();
+  if(mt.matched.size===mt.picked.length){
+    v.innerHTML='<div class="result"><div class="big">🎉 全部配对成功</div>'
+      +'<div class="small">点一下再来一组，换 5 个知识点</div>'
+      +'<button class="btn primary" id="mAgain">再来一组</button></div>';
+    el("mAgain").onclick=()=>{mt=null;render();};
+    return;
+  }
+  v.innerHTML='<div class="matchhead">点左边的题目，再点右边对应的答案</div><div class="matchgrid">'
+    +'<div class="col">'+mt.left.map((c,i)=>{
+      const done=mt.matched.has(c.id);
+      return '<button class="mbtn'+(done?" done":"")+(mt.selL===i?" sel":"")+'" data-side="L" data-i="'+i+'">'+c.q+'</button>';
+    }).join('')+'</div>'
+    +'<div class="col">'+mt.right.map((c,i)=>{
+      const done=mt.matched.has(c.id);
+      return '<button class="mbtn'+(done?" done":"")+(mt.selR===i?" sel":"")+'" data-side="R" data-i="'+i+'">'+c.a+'</button>';
+    }).join('')+'</div></div>';
+  v.querySelectorAll(".mbtn").forEach(b=>{
+    b.onclick=()=>{
+      if(b.classList.contains("done"))return;
+      const side=b.dataset.side,i=+b.dataset.i;
+      if(side==="L")mt.selL=i;else mt.selR=i;
+      if(mt.selL!==null&&mt.selR!==null){
+        const l=mt.left[mt.selL],r=mt.right[mt.selR];
+        if(l.id===r.id){mt.matched.add(l.id);mt.selL=null;mt.selR=null;render();}
+        else{b.classList.add("shake");setTimeout(()=>{mt.selL=null;mt.selR=null;render();},550);}
+      }else render();
+    };
+  });
+}
+function makeBolt(){return {t:60,score:0,done:false,pool:shuffle(CARDS.slice()),card:null,opts:null,answered:false};}
+function pickBolt(){
+  if(bolt.pool.length===0)bolt.pool=shuffle(CARDS.slice());
+  bolt.card=bolt.pool.pop();
+  bolt.opts=makeOptions(bolt.card);
+  bolt.answered=false;
+}
+function renderBolt(){
+  if(!bolt){bolt=makeBolt();pickBolt();startBoltTimer();}
+  drawBolt();
+}
+function startBoltTimer(){
+  boltTimer=setInterval(()=>{
+    if(!bolt||bolt.done)return;
+    bolt.t--;
+    const bar=el("boltBarInner");
+    if(bar)bar.style.width=Math.max(0,bolt.t/60*100)+"%";
+    const tt=el("boltTime");
+    if(tt)tt.textContent=bolt.t+" 秒";
+    if(bolt.t<=0){bolt.done=true;clearInterval(boltTimer);boltTimer=null;drawBolt();}
+  },1000);
+}
+function drawBolt(){
+  const v=el("view");
+  if(bolt.done){
+    if(bolt.score>S.best){S.best=bolt.score;save();}
+    v.innerHTML='<div class="result"><div class="big">⚡ 时间到</div>'
+      +'<div class="score">本轮答对 <b>'+bolt.score+'</b> 题</div>'
+      +'<div class="small">历史最高：'+S.best+' 题</div>'
+      +'<button class="btn primary" id="bAgain">再来一次</button></div>';
+    el("bAgain").onclick=()=>{bolt=null;render();};
+    return;
+  }
+  const c=bolt.card;
+  v.innerHTML='<div class="quizhead"><span id="boltTime">'+bolt.t+' 秒</span><span>⚡ 得分 '+bolt.score+'</span></div>'
+    +'<div class="boltbar"><div id="boltBarInner" style="width:'+(bolt.t/60*100)+'%"></div></div>'
+    +'<div class="quizq">'+c.q+'</div>'
+    +bolt.opts.map((o,i)=>'<button class="opt" data-i="'+i+'">'+String.fromCharCode(65+i)+'. '+o+'</button>').join('');
+  const btns=v.querySelectorAll(".opt");
+  btns.forEach(b=>{
+    b.onclick=()=>{
+      if(bolt.answered||bolt.done)return;
+      bolt.answered=true;
+      const i=+b.dataset.i;
+      const ok=bolt.opts[i]===c.a;
+      if(ok)bolt.score++;
+      S.answered++;if(ok)S.right++;
+      save();renderHeader();
+      btns.forEach(x=>{if(bolt.opts[+x.dataset.i]===c.a)x.classList.add("ok");});
+      if(!ok)b.classList.add("bad");
+      setTimeout(()=>{if(!bolt||bolt.done)return;pickBolt();drawBolt();},ok?320:850);
+    };
+  });
+}
+function renderWrong(){
+  const v=el("view");
+  const list=CARDS.filter(c=>S.wrong[c.id]);
+  if(!list.length){
+    v.innerHTML='<div class="empty">错题本是空的 📚<br>去「速测」或「闪电战」刷几题吧</div>';
+    return;
+  }
+  v.innerHTML=list.map(c=>'<div class="wcard"><div class="tag">第'+c.u+'单元 · '+c.ut+'</div>'
+    +'<div class="wq">'+c.q+'</div><div class="wa">'+c.a+'</div>'
+    +'<button class="wbtn" data-id="'+c.id+'">已掌握，移出错题本</button></div>').join('');
+  v.querySelectorAll(".wbtn").forEach(b=>{
+    b.onclick=()=>{delete S.wrong[b.dataset.id];S.known[b.dataset.id]=true;save();render();};
+  });
+}
+document.querySelectorAll(".tab").forEach(t=>{
+  t.onclick=()=>{
+    mode=t.dataset.mode;
+    if(mode==="bolt")bolt=null;
+    if(mode==="quiz")qz=null;
+    render();
+  };
+});
+el("resetBtn").onclick=()=>{
+  if(confirm("确定要清空所有进度吗？")){
+    S={known:{},wrong:{},answered:0,right:0,best:0};
+    save();cs={deck:null,pos:0,flip:false,filter:"all"};
+    qz=null;mt=null;bolt=null;render();
+  }
+};
+/* ================= PWA 安装 ================= */
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  el("installBar").classList.add("show");
+});
+el("installBtn").onclick=async()=>{
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  const r=await deferredPrompt.userChoice;
+  if(r.outcome==='accepted')el("installBar").classList.remove("show");
+  deferredPrompt=null;
+};
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+render();
+</script>
+</body>
+</html>
